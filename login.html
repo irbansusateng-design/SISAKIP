@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login - SISAKIP</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #eef2f6; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+    .card { background: #fff; padding: 2rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); width: 100%; max-width: 360px; }
+    h2 { margin-top: 0; color: #0b2c4a; text-align: center; }
+    input { width: 100%; padding: 10px 12px; margin: 8px 0 16px; border: 1px solid #d7e0ea; border-radius: 8px; box-sizing: border-box; }
+    button { width: 100%; padding: 11px; background: #0b2c4a; color: #fff; border: none; border-radius: 8px; font-weight: 600; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
+    .error { color: #b3261e; font-size: 0.875rem; margin-bottom: 12px; display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Login SISAKIP</h2>
+    <div id="errorBox" class="error"></div>
+    <form id="loginForm">
+      <label>Username</label>
+      <input type="text" id="username" required placeholder="Masukkan username">
+      <label>Password</label>
+      <input type="password" id="password" required placeholder="Masukkan password">
+      <button type="submit" id="btnSubmit">Masuk</button>
+    </form>
+  </div>
+
+  <script>
+    // GANTI dengan URL Web App dari Apps Script kamu
+    const API_URL = 'PASTE_URL_WEB_APP_APPS_SCRIPT_DI_SINI';
+
+    // Jika sudah login, langsung lempar ke index.html
+    if (localStorage.getItem('sisakip_session')) {
+      window.location.href = 'index.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      const errBox = document.getElementById('errorBox');
+      errBox.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          // Pakai text/plain supaya browser tidak memicu CORS preflight OPTIONS yang ditolak Apps Script
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'login',
+            username: document.getElementById('username').value.trim(),
+            password: document.getElementById('password').value
+          })
+        });
+
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Login gagal.');
+
+        // Simpan sesi di browser
+        localStorage.setItem('sisakip_session', JSON.stringify({
+          user: data.user,
+          token: data.token
+        }));
+
+        window.location.href = 'index.html';
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+  </script>
+</body>
+</html>
